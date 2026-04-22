@@ -1,0 +1,77 @@
+Instead of looking "REDEEMED_TAG", please look for "second-visit-claimed" tag
+
+Instead of fields like the:
+## 4. Field IDs and field names — matching with GHL
+
+The dashboard only uses **one** GHL custom field by ID: the one you set as **PRIMARY_ACTION_FIELD_ID**. The dashboard does not store a human-readable “field name”; in GHL you can give that field any name (e.g. “Check-in date”, “FTV redemption date”).
+
+### Field ID → name (as shown in GHL)
+
+For your current location, the custom field used by this dashboard maps as follows:
+
+| Field ID | Field name in GHL |
+|----------|--------------------|
+| **m6jdYHYxbaxNjpGKhPhl** | **FTV Redemption Stamp** |
+
+Other FTV-related custom fields in your location (for reference):
+
+| Field ID | Field name in GHL |
+|----------|--------------------|
+| m6jdYHYxbaxNjpGKhPhl | FTV Redemption Stamp *(used by dashboard for check-in)* |
+| 6BlbbvK0m1w5Nkb5Qg9s | ftv-date-added |
+| wM3vgzkZZO0ZErygxZ76 | ftv-code |
+
+
+We'll focus replace those above fields with these ones bellow:
+
+Second Visit Offer
+Burger
+Pitcher
+
+Second Visit Claim Date
+date/time of trigger click
+
+Second Visit Expiration Date
+claim date + 14 days
+
+Second Visit Redemption Status
+Active
+Redeemed
+Expired
+
+Second Visit Redemption Date
+date/time staff marks redeemed
+
+Second Visit Campaign Name
+ Optional, but useful for reporting if this expands later
+
+
+
+Second Visit Offer whose id is y5bNge6bNvXGiAYrPAJh
+
+Second Visit Redemption Status whose id is bQFFJeav1u3zTAreN0Ca
+
+Second Visit Claim Date whose id is 545eJalENI85C0R0sX8K
+
+Second Visit Expiration Date whose id is VNMM5dfXvOE2bZUgPRtD
+
+Second Visit Redemption Date whose id is fcIsB3zP5uiyNNG5t9zq
+
+
+Redemption Logic
+
+A claim is considered Active if:
+second-visit-claimed is present
+redemption status = Active
+current date is before expiration date
+redemption date is empty
+
+A claim is considered Redeemed if:
+redemption status = Redeemed
+redemption date is populated
+
+A claim is considered Expired if:
+current date is after expiration date
+redemption status is not Redeemed
+
+

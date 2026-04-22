@@ -1,0 +1,198 @@
+Second Visit Redemption Mechanism and Setup
+Objective
+Build a simple second-visit offer system that allows a customer to claim a return-visit promotion from an email, gives them 14 days to redeem it, and provides staff with a clear way to verify and record redemption through the existing dashboard.
+This setup is intended to avoid coupon infrastructure while still creating a trackable redemption flow.
+
+Campaign Use Case
+This is for a second visit campaign where contacts receive an email with a return offer such as:
+$10 Burger
+Half Off Beer Pitcher
+The customer should be able to claim the offer directly from the email. Once claimed, their record should appear in a Second Visit screen within the existing dashboard so staff can verify eligibility and mark the offer as redeemed at the venue.
+
+Core Mechanism
+The system will use trigger links in the campaign email as the claim action.
+Each trigger link will function as a digital opt-in and will:
+record that the contact claimed the offer
+record which specific offer they selected
+stamp the claim date
+calculate the expiration date as 14 days from claim
+make the contact visible in the Second Visit dashboard/list
+This means the flow is:
+Email sent → customer clicks trigger link → claim is recorded → customer appears in Second Visit dashboard → staff verifies and marks redeemed
+
+Recommended User Flow
+1. Contact receives second visit email
+The email contains offer options with separate clickable trigger links.
+Example CTA buttons:
+Claim $10 Burger
+Claim Half Off Beer Pitcher
+2. Contact clicks trigger link
+Clicking the link should automatically update the contact record and place them into the proper second visit redemption list.
+3. Contact is added to Second Visit dashboard screen
+The contact should now appear in a dedicated dashboard view for staff access.
+4. Customer visits venue within 14 days
+At checkout or order time, staff asks for identifying information such as:
+name
+email
+phone number
+5. Staff verifies claim in dashboard
+Staff checks whether:
+the contact has an active claimed offer
+the offer has not expired
+the offer has not already been redeemed
+6. Staff records redemption
+Once redeemed, staff marks the offer as used. This removes the contact from the active queue and moves them into redeemed status for reporting.
+
+Offer Claim Setup
+Separate Trigger Links
+Use one trigger link per offer.
+Example:
+Trigger Link A = Claim $10 Burger
+Trigger Link B = Claim Half Off Beer Pitcher
+This is important because it allows the system to capture which offer the contact selected without requiring a form.
+
+Contact Record Updates on Claim
+When a trigger link is clicked, the system should update the contact with the following:
+Tags
+second-visit-claimed
+offer-burger or offer-pitcher
+Custom Fields
+Recommended custom fields:
+Second Visit Offer
+Burger
+Pitcher
+Second Visit Claim Date
+date/time of trigger click
+Second Visit Expiration Date
+claim date + 14 days
+Second Visit Redemption Status
+Active
+Redeemed
+Expired
+Second Visit Redemption Date
+date/time staff marks redeemed
+Second Visit Campaign Name
+ Optional, but useful for reporting if this expands later
+
+Dashboard / Second Visit Screen Requirements
+A dedicated dashboard view should be created for staff, showing all currently claimed second visit offers.
+Minimum fields to display
+Contact name
+Email
+Phone number
+Claimed offer
+Claim date
+Expiration date
+Redemption status
+Recommended dashboard views
+Create separate filtered views for:
+1. Active Claims
+Contacts who claimed an offer and are still within the 14-day window and have not redeemed.
+2. Redeemed
+Contacts whose offers have already been used.
+3. Expired
+Contacts whose 14-day redemption window has passed without redemption.
+
+Redemption Logic
+A claim is considered Active if:
+second-visit-claimed is present
+redemption status = Active
+current date is before expiration date
+redemption date is empty
+A claim is considered Redeemed if:
+redemption status = Redeemed
+redemption date is populated
+A claim is considered Expired if:
+current date is after expiration date
+redemption status is not Redeemed
+
+Staff Redemption Process
+When the customer arrives and wants to use the offer:
+Staff should:
+Ask for customer name, email, or phone number
+Search the Second Visit dashboard
+Confirm:
+offer exists
+offer is Active
+offer is not expired
+offer has not already been redeemed
+Apply the offer manually at point of sale
+Mark the contact as Redeemed in the dashboard/system
+Staff redemption action should do the following:
+update Second Visit Redemption Status to Redeemed
+populate Second Visit Redemption Date
+optionally add tag second-visit-redeemed
+This action should be as simple as possible so the team actually uses it consistently.
+
+Expiration Logic
+Each claimed offer should be valid for 14 days from the moment the trigger link is clicked.
+Expiration automation should:
+check claimed contacts daily
+identify records where expiration date has passed
+update redemption status to Expired if not already redeemed
+remove expired contacts from the Active Claims view
+This keeps the dashboard clean and prevents old claims from staying active indefinitely.
+
+Important Implementation Note
+A trigger link only records the claim, not the actual redemption.
+That means the system still depends on a staff-side action to confirm that the offer was used in-store.
+Without a redemption action, reporting will only show interest, not true redemption.
+
+Reporting Metrics
+This setup should allow the team to track:
+number of emails sent
+number of trigger link clicks
+number of claims by offer type
+number of redemptions
+redemption rate by offer
+expiration rate
+time from claim to redemption
+This creates a clear funnel:
+Sent → Claimed → Redeemed
+
+Recommended MVP Scope
+For the first version, keep the build simple.
+Included in MVP
+separate trigger link for each offer
+claim tagging and field updates
+14-day expiration logic
+active / redeemed / expired dashboard views
+manual staff redemption action
+Not required for MVP
+coupon codes
+POS integration
+automated in-store validation
+unique redemption codes
+
+Suggested Acceptance Criteria
+Claiming
+contact can claim an offer directly from the email
+claim action records the correct offer type
+claim date and expiration date are saved correctly
+contact appears in Active Claims dashboard view immediately after claim
+Expiration
+claim automatically expires 14 days after click if not redeemed
+expired claims no longer appear in Active Claims
+Redemption
+staff can locate a claimed offer using name, email, or phone
+staff can mark an offer as redeemed in one clear action
+redeemed offers no longer appear as active
+redemption date is stored for reporting
+Reporting
+system distinguishes between claimed, redeemed, and expired
+team can report on performance by offer type
+
+Summary
+This second visit redemption setup uses email trigger links as the claim mechanism and the existing dashboard as the staff-side redemption lookup tool.
+It avoids the need for coupons while still creating a usable and trackable system.
+Final flow
+send second visit email
+customer clicks trigger link to claim offer
+claim is recorded and added to Second Visit dashboard
+customer has 14 days to redeem
+staff verifies eligibility in dashboard
+staff marks offer as redeemed
+unredeemed claims automatically expire after 14 days
+
+
+

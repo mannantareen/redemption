@@ -323,9 +323,10 @@
         <div>
           <div class="badge"><span class="live-dot"></span>LIVE DASHBOARD</div>
           <h1 id="pageTitle">Redemption Dashboard</h1>
-          <div class="mode-toggle">
-            <button class="mode-pill active" id="modeEligible" onclick="setMode('eligible')">Eligible</button>
-            <button class="mode-pill" id="modeRedeemed" onclick="setMode('redeemed')">Redeemed</button>
+          <div class="mode-toggle" id="modeToggle">
+            <button class="mode-pill active" id="modeEligible" data-mode="eligible" onclick="setMode(this.dataset.mode)">Eligible</button>
+            <button class="mode-pill" id="modeRedeemed" data-mode="redeemed" onclick="setMode(this.dataset.mode)">Redeemed</button>
+            <button class="mode-pill" id="modeExpired" data-mode="expired" style="display:none" onclick="setMode(this.dataset.mode)">Expired</button>
           </div>
         </div>
         <div class="header-actions">
@@ -390,32 +391,61 @@
     let allContacts = [];
     let currentMode = 'eligible';
     let redemptionWindowDays = 7;
-        let currentRedemptionType = 'ftv'; // 'ftv' or 'second-visit'
+    let currentRedemptionType = 'ftv'; // 'ftv' or 'second-visit'
+    let campaignConfigs = {
+      ftv: { title: 'Redemption Dashboard', windowDays: 7 },
+      'second-visit': { title: 'Second Visit Redemption', windowDays: 14 }
+    };
+
+    function defaultModeForType(type) {
+      return type === 'second-visit' ? 'active' : 'eligible';
+    }
+
+    function applyModeUI(type, mode) {
+      const eligibleBtn = document.getElementById('modeEligible');
+      const redeemedBtn = document.getElementById('modeRedeemed');
+      const expiredBtn = document.getElementById('modeExpired');
+
+      if (type === 'second-visit') {
+        eligibleBtn.textContent = 'Active';
+        eligibleBtn.dataset.mode = 'active';
+        redeemedBtn.textContent = 'Redeemed';
+        redeemedBtn.dataset.mode = 'redeemed';
+        expiredBtn.style.display = '';
+      } else {
+        eligibleBtn.textContent = 'Eligible';
+        eligibleBtn.dataset.mode = 'eligible';
+        redeemedBtn.textContent = 'Redeemed';
+        redeemedBtn.dataset.mode = 'redeemed';
+        expiredBtn.style.display = 'none';
+      }
+
+      eligibleBtn.classList.toggle('active', mode === eligibleBtn.dataset.mode);
+      redeemedBtn.classList.toggle('active', mode === 'redeemed');
+      expiredBtn.classList.toggle('active', mode === 'expired');
+
+      const statLabel = document.getElementById('statLabel');
+      if (statLabel) {
+        if (type === 'second-visit') {
+          statLabel.textContent = mode === 'redeemed' ? 'Total Redeemed' : mode === 'expired' ? 'Total Expired' : 'Total Active';
+        } else {
+          statLabel.textContent = mode === 'redeemed' ? 'Total Redeemed' : 'Total Eligible';
+        }
+      }
+    }
 
     function switchRedemptionType(type) {
       currentRedemptionType = type;
-      currentMode = 'eligible'; // Reset to eligible mode
-      
-      // Update mode toggle buttons
-      const eligibleBtn = document.getElementById('modeEligible');
-      const redeemedBtn = document.getElementById('modeRedeemed');
-      if (eligibleBtn && redeemedBtn) {
-        eligibleBtn.classList.add('active');
-        redeemedBtn.classList.remove('active');
-      }
-      
-      // Update page title and redemption window
+      currentMode = defaultModeForType(type);
+
+      const cfg = campaignConfigs[type] || campaignConfigs.ftv;
       const pageTitle = document.getElementById('pageTitle');
-      if (type === 'second-visit') {
-        pageTitle.textContent = 'Second Visit Redemption';
-        redemptionWindowDays = 14; // 14 days for second visit
-        document.getElementById('statLabel').textContent = 'Total Eligible';
-      } else {
-        pageTitle.textContent = 'Redemption Dashboard';
-        redemptionWindowDays = 7; // 7 days for FTV
-      }
-      
-      // Reload contacts with new type
+      pageTitle.textContent = cfg.title;
+      document.title = cfg.title;
+      redemptionWindowDays = cfg.windowDays;
+
+      applyModeUI(type, currentMode);
+
       document.getElementById('searchInput').value = '';
       loadContacts();
     }
@@ -424,15 +454,22 @@
       try {
         const res = await fetch('/.netlify/functions/config');
         const data = await res.json();
-        const title = data.title || 'Redemption Dashboard';
-        document.title = title;
-        const heading = document.getElementById('pageTitle');
-        if (heading) heading.textContent = title;
-        if (data.redemptionWindowDays != null && data.redemptionWindowDays >= 0) {
-          redemptionWindowDays = data.redemptionWindowDays;
+        if (data.campaigns) {
+          campaignConfigs = {
+            ftv: data.campaigns.ftv || campaignConfigs.ftv,
+            'second-visit': data.campaigns['second-visit'] || campaignConfigs['second-visit']
+          };
+        } else if (data.title) {
+          campaignConfigs.ftv.title = data.title;
+          if (data.redemptionWindowDays != null) campaignConfigs.ftv.windowDays = data.redemptionWindowDays;
         }
+        const cfg = campaignConfigs[currentRedemptionType];
+        document.title = cfg.title;
+        const heading = document.getElementById('pageTitle');
+        if (heading) heading.textContent = cfg.title;
+        redemptionWindowDays = cfg.windowDays;
       } catch (e) {
-        // Fallback to default title on any error
+        // Fallback to defaults on any error
       }
     }
 
@@ -472,28 +509,41 @@
       if (btn.disabled) return;
       btn.disabled = true;
       const toast = document.getElementById('toast');
+      const isSecondVisit = currentRedemptionType === 'second-visit';
+      const successLabel = isSecondVisit ? 'Redeemed' : 'Checked in';
+      const successText = isSecondVisit ? '✓ Redemption recorded' : '✓ Check-in recorded';
+      const alreadyMsg = isSecondVisit ? 'Already redeemed' : 'Already checked in';
       try {
-        const res = await fetch('/.netlify/functions/checkin', {
+        const res = await fetch('/.netlify/functions/checkin?campaign=' + encodeURIComponent(currentRedemptionType), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ contactId }),
+          body: JSON.stringify({ contactId, campaign: currentRedemptionType }),
         });
         const data = await res.json();
         if (data.error) throw new Error(data.error);
+        if (data.success === false) throw new Error(data.message || alreadyMsg);
+
         const now = new Date().toISOString();
         const contact = allContacts.find((c) => c.id === contactId);
-        if (contact) contact.checkedInAt = now;
+        if (contact) {
+          if (isSecondVisit) {
+            contact.redemptionDate = now;
+            contact.status = 'Redeemed';
+          } else {
+            contact.checkedInAt = now;
+          }
+        }
         filterContacts();
-        toast.textContent = '✓ Check-in recorded';
+        toast.textContent = successText;
         toast.style.color = '#10b981';
         btn.classList.add('checked');
-        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Checked in';
+        btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> ' + successLabel;
       } catch (err) {
-        toast.textContent = '⚠️ ' + (err.message || 'Check-in failed');
+        toast.textContent = '⚠️ ' + (err.message || 'Action failed');
         toast.style.color = '#fca5a5';
-        if (err.message === 'Already checked in') {
+        if (err.message === alreadyMsg) {
           btn.classList.add('checked');
-          btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> Checked in';
+          btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg> ' + successLabel;
         } else {
           btn.disabled = false;
         }
@@ -558,29 +608,39 @@
       const empty = document.getElementById('emptyState');
       const emptySub = document.getElementById('emptySub');
       const search = document.getElementById('searchInput').value;
-      const isRedeemedMode = currentMode === 'redeemed';
+      const isSecondVisit = currentRedemptionType === 'second-visit';
+      const isActionable = isSecondVisit ? currentMode === 'active' : currentMode === 'eligible';
 
       if (contacts.length === 0) {
         grid.innerHTML = '';
         empty.classList.add('visible');
-        emptySub.textContent = search
-          ? 'Try a different search term'
-          : isRedeemedMode
-            ? 'No contacts are redeemed yet.'
-            : 'No contacts are currently eligible.';
+        let sub;
+        if (search) sub = 'Try a different search term';
+        else if (isSecondVisit) {
+          sub = currentMode === 'redeemed'
+            ? 'No contacts have redeemed their offer yet.'
+            : currentMode === 'expired'
+              ? 'No expired second-visit offers.'
+              : 'No active second-visit claims.';
+        } else {
+          sub = currentMode === 'redeemed' ? 'No contacts are redeemed yet.' : 'No contacts are currently eligible.';
+        }
+        emptySub.textContent = sub;
         return;
       }
 
       empty.classList.remove('visible');
       grid.innerHTML = contacts.map((c, i) => {
-        const buttonHtml = isRedeemedMode
+        const actionLabel = isSecondVisit ? 'Mark Redeemed' : 'Check in';
+        const doneLabel = isSecondVisit ? 'Redeemed' : 'Redeemed';
+        const buttonHtml = !isActionable
           ? `
             <button class="checkin-btn" disabled>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                 <polyline points="22 4 12 14.01 9 11.01"/>
               </svg>
-              Redeemed
+              ${currentMode === 'expired' ? 'Expired' : doneLabel}
             </button>
           `
           : `
@@ -589,7 +649,7 @@
                 <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
                 <polyline points="22 4 12 14.01 9 11.01"/>
               </svg>
-              Check in
+              ${actionLabel}
             </button>
           `;
 
@@ -619,6 +679,41 @@
               <div class="detail-label">Email</div>
               <div class="detail-value">${c.email || '—'}</div>
             </div>
+            ${isSecondVisit ? `
+            <div>
+              <div class="detail-label">Offer</div>
+              <div class="detail-value">${c.offer || '—'}</div>
+            </div>
+            <div>
+              <div class="detail-label">Claim Date</div>
+              <div class="detail-value">${formatDate(c.claimDate)}</div>
+            </div>
+            <div>
+              <div class="detail-label">Expiration</div>
+              ${(() => {
+                if (!c.expirationDate) return '<div class="detail-value">—</div>';
+                const exp = new Date(c.expirationDate);
+                const now = new Date();
+                const isRedeemedRow = c.status === 'Redeemed' || c.redemptionDate;
+                if (isRedeemedRow) return `<div class="detail-value">${formatDate(c.expirationDate)}</div>`;
+                if (now > exp) return `<div class="detail-value stale">Expired ${formatDate(c.expirationDate)}</div>`;
+                const daysLeft = Math.max(0, Math.ceil((exp - now) / (1000 * 60 * 60 * 24)));
+                return `<div class="detail-value">${daysLeft} days left</div>`;
+              })()}
+            </div>
+            <div>
+              <div class="detail-label">Status</div>
+              ${(() => {
+                const s = c.status || 'Active';
+                const cls = s === 'Redeemed' ? 'redeemed' : s === 'Expired' ? 'stale' : '';
+                return `<div class="detail-value ${cls}">${s.toUpperCase()}</div>`;
+              })()}
+            </div>
+            <div>
+              <div class="detail-label">Redeemed At</div>
+              <div class="detail-value">${formatDate(c.redemptionDate)}</div>
+            </div>
+            ` : `
             <div>
               <div class="detail-label">Added</div>
               <div class="detail-value">${formatDate(c.dateAdded)}</div>
@@ -639,6 +734,7 @@
               <div class="detail-label">Checked in</div>
               <div class="detail-value">${formatDate(c.checkedInAt)}</div>
             </div>
+            `}
           </div>
         </div>
         `;
@@ -670,17 +766,16 @@
       document.getElementById('cardGrid').innerHTML = '';
 
       try {
-        const res = await fetch('/.netlify/functions/contacts?mode=' + encodeURIComponent(currentMode));
+        const url = '/.netlify/functions/contacts?campaign=' + encodeURIComponent(currentRedemptionType) +
+          '&mode=' + encodeURIComponent(currentMode);
+        const res = await fetch(url);
         const data = await res.json();
 
         if (data.error) throw new Error(data.error);
 
         allContacts = data.contacts || [];
         document.getElementById('totalCount').textContent = allContacts.length;
-        const statLabel = document.getElementById('statLabel');
-        if (statLabel) {
-          statLabel.textContent = currentMode === 'redeemed' ? 'Total Redeemed' : 'Total Eligible';
-        }
+        applyModeUI(currentRedemptionType, currentMode);
         document.getElementById('lastRefresh').textContent =
           'Last updated: ' + new Date().toLocaleTimeString();
 
@@ -698,12 +793,7 @@
     function setMode(mode) {
       if (currentMode === mode) return;
       currentMode = mode;
-      const eligibleBtn = document.getElementById('modeEligible');
-      const redeemedBtn = document.getElementById('modeRedeemed');
-      if (eligibleBtn && redeemedBtn) {
-        eligibleBtn.classList.toggle('active', mode === 'eligible');
-        redeemedBtn.classList.toggle('active', mode === 'redeemed');
-      }
+      applyModeUI(currentRedemptionType, currentMode);
       loadContacts();
     }
 
