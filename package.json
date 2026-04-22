@@ -1,0 +1,13 @@
+{
+  "name": "studio-m-redemption-engine",
+  "version": "1.0.0",
+  "description": "Studio M Redemption Engine - GHL Dashboard",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.22.1"
+  }
+}
