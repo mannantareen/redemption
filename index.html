@@ -55,6 +55,80 @@
       box-shadow: 0 4px 10px rgba(15,23,42,0.12);
     }
 
+    /* Campaign selector */
+    .campaign-switcher {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .campaign-switcher-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #6b7280;
+    }
+
+    .campaign-select-wrap {
+      position: relative;
+      display: inline-block;
+    }
+
+    .campaign-select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background: #ffffff;
+      border: 1px solid rgba(148,163,184,0.6);
+      border-radius: 999px;
+      padding: 10px 40px 10px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+      font-family: 'DM Sans', sans-serif;
+      cursor: pointer;
+      outline: none;
+      box-shadow: 0 6px 14px rgba(15,23,42,0.06);
+      transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
+      min-width: 240px;
+    }
+
+    .campaign-select:hover {
+      border-color: #534da0;
+      box-shadow: 0 10px 22px rgba(83,77,160,0.18);
+    }
+
+    .campaign-select:focus {
+      border-color: #534da0;
+      box-shadow: 0 0 0 3px rgba(83,77,160,0.18), 0 10px 22px rgba(83,77,160,0.18);
+    }
+
+    .campaign-select-wrap::after {
+      content: "";
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      width: 8px;
+      height: 8px;
+      border-right: 2px solid #534da0;
+      border-bottom: 2px solid #534da0;
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+      transition: transform 0.2s ease;
+    }
+
+    .campaign-select-wrap:hover::after {
+      transform: translateY(-50%) rotate(45deg);
+    }
+
+    .campaign-select option {
+      color: #111827;
+      background: #ffffff;
+      font-weight: 500;
+    }
+
     .badge {
       display: inline-block; font-size: 10px; font-weight: 700;
       letter-spacing: 0.12em; color: #534da0;
@@ -312,13 +386,16 @@
   <div class="container">
     <!-- Header -->
     <div class="header">
-          <!-- Redemption Type Selector -->
-    <div class="redemption-select-wrap">
-      <select class="redemption-select" id="redemptionTypeSelect" onchange="switchRedemptionType(this.value)">
-        <option value="ftv">FTV Redemption</option>
-        <option value="second-visit">Second Visit Redemption</option>
-      </select>
-    </div>
+      <!-- Campaign Selector -->
+      <div class="campaign-switcher">
+        <span class="campaign-switcher-label">Campaign</span>
+        <div class="campaign-select-wrap">
+          <select class="campaign-select" id="redemptionTypeSelect" onchange="switchRedemptionType(this.value)">
+            <option value="ftv">FTV Redemption</option>
+            <option value="second-visit">Second Visit Redemption</option>
+          </select>
+        </div>
+      </div>
       <div class="header-top">
         <div>
           <div class="badge"><span class="live-dot"></span>LIVE DASHBOARD</div>
