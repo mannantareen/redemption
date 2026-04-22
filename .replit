@@ -36,3 +36,10 @@ externalPort = 80
 [deployment]
 deploymentTarget = "autoscale"
 run = ["node", "server.js"]
+
+[userenv]
+
+[userenv.shared]
+REDEMPTION_TAG = "ftv_qualified"
+REDEEMED_TAG = "ftv_rewarded"
+PRIMARY_ACTION_FIELD_ID = "m6jdYHYxbaxNjpGKhPhl"
